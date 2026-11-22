@@ -4,6 +4,8 @@ import TaskDetail from './TaskDetail';
 
 function KanbanBoard()
 {
+  // --- Board 데이터 관리 ---
+  // 전체 컬럼과 각 컬럼에 포함된 Task 데이터를 관리
   const [columns, setColumns] = useState([
     {
       id: "todo",
@@ -31,28 +33,42 @@ function KanbanBoard()
     }
   ]);
 
+  // 현재 상세 정보를 확인하고 있는 Task
+  // null이면 Modal이 표시되지 않음
   const [selectedTask, setSelectedTask] = useState(null);
+
+  // LocalStorage 데이터 로딩 완료 여부
+  // 저장된 데이터를 불러오기 전에 초기 데이터가 덮어써지는 것을 방지
   const [isLoaded, setIsLoaded] = useState(false);
 
+  // --- LocalStorage 데이터 불러오기 ---
+  // 컴포넌트가 처음 렌더링될 때 저장된 Board 데이터를 가져옴
   useEffect(() => {
     const savedColumns = localStorage.getItem("kanban-columns");
 
+    // 저장된 데이터가 존재하면 JSON 형태로 변환하여 State에 적용
     if (savedColumns !== null)
     {
       setColumns(JSON.parse(savedColumns));
     }
 
+    // 데이터 불러오기가 완료되었음을 표시
     setIsLoaded(true);
   }, []);
 
+  // 새로운 컬럼을 추가할 때 입력한 제목을 관리
   const [newColumnTitle, setNewColumnTitle] = useState("");
 
+  // --- LocalStorage 데이터 저장 ---
+  // columns 또는 isLoaded가 변경될 때 실행
   useEffect(() => {
+    // 초기 데이터 로딩이 끝나지 않았다면 저장하지 않음
     if (!isLoaded)
     {
       return;
     }
 
+    // 현재 Board 데이터를 JSON 문자열로 변환하여 저장
     localStorage.setItem
     (
       "kanban-columns",
@@ -60,51 +76,71 @@ function KanbanBoard()
     );
   }, [columns, isLoaded]);
 
+  // --- Column 관리 ---
+
+  // 새로운 Column 추가
   const addColumn = (event) => {
+    // form 제출 시 페이지가 새로고침되는 기본 동작 방지
     event.preventDefault();
 
+    // 입력값 앞뒤의 공백 제거
     const title = newColumnTitle.trim();
 
+    // 제목이 비어 있으면 추가하지 않음
     if (title.length === 0)
     {
       return;
     }
 
+    // 새로운 Column 객체 생성
     const newColumn = {
       id: Date.now(),
       title: title,
       tasks: []
     }
 
+    // 기존 Column 목록에 새로운 Column 추가
     setColumns((prevColumns) => prevColumns.concat(newColumn));
 
+    // 입력창 초기화
     setNewColumnTitle("");
   }
 
+  // Column 이름 변경
   const renameColumn = (columnId, newTitle) => {
     setColumns((prevColumns) => prevColumns.map((column) =>
+      // 변경할 Column의 ID가 일치하는지 확인
       column.id === columnId ?
         {
           id: column.id,
           title: newTitle,
           tasks: column.tasks
         }
+        // 대상이 아닌 Column은 기존 데이터 유지
         : column)
     );
   }
 
+  // Column 삭제
   const deleteColumn = (columnId) => {
+    // 삭제 대상 Column을 제외한 나머지만 유지
     setColumns((prevColumns) => prevColumns.filter((column) => column.id !== columnId));
   };
 
+  // --- Task 관리 ---
+
+  // 새로운 Task 추가
   const addTask = (columnId, taskTitle) => {
+    // 입력한 제목의 앞뒤 공백 제거
     const title = taskTitle.trim();
 
+    // 제목이 비어 있으면 추가하지 않음
     if (title.length === 0)
     {
       return;
     }
 
+    // 새로운 Task 객체 생성
     const newTask = {
       id: `${Date.now()}`,
       description: "",
@@ -114,6 +150,7 @@ function KanbanBoard()
       title
     }
 
+    // 대상 Column을 찾아 새로운 Task 추가
     setColumns((prevColumns) =>
       prevColumns.map((column) =>
         column.id === columnId
@@ -122,11 +159,13 @@ function KanbanBoard()
               title: column.title,
               tasks: column.tasks.concat(newTask)
             }
+            // 다른 Column은 기존 데이터 유지
             : column
       )
     );
   }
 
+  // Task 삭제
   const deleteTask = (columnId, taskId) => {
     setColumns((prevColumns) =>
         prevColumns.map((column) =>
@@ -134,53 +173,65 @@ function KanbanBoard()
                 ? {
                     id: column.id,
                     title: column.title,
+                    // 대상 Task를 제외한 나머지 Task만 유지
                     tasks: column.tasks.filter(
                         (task) => task.id !== taskId
                     )
                 }
+                // 다른 Column은 기존 데이터 유지
                 : column
           )
       );
   };
 
+  // Task 제목 변경
   const renameTask = (columnId, taskId, newTitle) => {
-  setColumns((prevColumns) =>
-    prevColumns.map((column) =>
-      column.id === columnId
-        ? {
-            id: column.id,
-            title: column.title,
-            tasks: column.tasks.map((task) =>
-              task.id === taskId
-                ? {
-                    id: task.id,
-                    title: newTitle,
-                    description: task.description,
-                    priority: task.priority,
-                    dueDate: task.dueDate,
-                    progress: task.progress
-                  }
-                : task
-            )
-          }
-        : column
-      )
-    );
+    setColumns((prevColumns) =>
+      prevColumns.map((column) =>
+        column.id === columnId
+          ? {
+              id: column.id,
+              title: column.title,
+              // 대상 Column 내부의 Task 목록을 순회
+              tasks: column.tasks.map((task) =>
+                task.id === taskId
+                  ? {
+                      // 제목 외의 기존 Task 데이터 유지
+                      id: task.id,
+                      title: newTitle,
+                      description: task.description,
+                      priority: task.priority,
+                      dueDate: task.dueDate,
+                      progress: task.progress
+                    }
+                  : task
+              )
+            }
+          : column
+        )
+      );
   };
 
+  // --- TaskDetail Modal 관리 ---
+
+  // Task 카드를 클릭하면 상세 정보를 표시
   const openTaskDetail = (task, columnId) => {
+    // 선택한 Task 정보와 소속 Column ID를 함께 저장
     setSelectedTask({
       ...task,
       columnId
     });
   };
 
+  // TaskDetail에서 수정한 데이터를 Board에 반영
   const updateTask = (columnId, taskId, updatedTask) => {
     setColumns((prevColumns) =>
       prevColumns.map((column) =>
         column.id === columnId
           ? {
+              // 기존 Column 데이터 유지
               ...column,
+              // 대상 Task만 수정된 데이터로 교체
               tasks: column.tasks.map((task) =>
                 task.id === taskId
                   ? updatedTask
@@ -192,8 +243,11 @@ function KanbanBoard()
     );
   };
 
+  // --- 화면 렌더링 ---
   return (
     <div className="kanban-container">
+
+      {/* 전체 Column 목록 표시 */}
       <div className="kanban-board">
         {columns.map((column) => (
           <BoardColumn
@@ -201,19 +255,31 @@ function KanbanBoard()
             id={column.id}
             title={column.title}
             tasks={column.tasks}
+
+            // Column 관련 기능 전달
             onRenameColumn={(newTitle) => renameColumn(column.id, newTitle)}
             onDeleteColumn={() => deleteColumn(column.id)}
+
+            // Task 관련 기능 전달
             onAddTask={addTask}
             onDeleteTask={deleteTask}
             onRenameTask={renameTask}
+
+            // TaskDetail Modal 열기 기능 전달
             onOpenTaskDetail={openTaskDetail}
           />
         ))}
       </div>
+
+      {/* 선택된 Task가 있을 때만 Modal 표시 */}
       {selectedTask !== null && (
         <TaskDetail
           task={selectedTask}
+
+          // Modal 닫기
           onClose={() => setSelectedTask(null)}
+
+          // 수정된 Task 데이터를 Board에 저장
           onSave={(updatedTask) => {
             updateTask
             (
@@ -222,10 +288,13 @@ function KanbanBoard()
               updatedTask
             );
 
+            // 저장 후 Modal 닫기
             setSelectedTask(null);
           }}
         />
       )}
+
+      {/* 새로운 Column 추가 입력 영역 */}
       <form className="add-column-form" onSubmit={addColumn}>
         <input
           type = "text"
