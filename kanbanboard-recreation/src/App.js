@@ -4,7 +4,16 @@ import KanbanBoard from "./components/KanbanBoard";
 
 function App()
 {
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem("data-theme");
+
+    if (savedTheme === "light" || savedTheme === "dark")
+    {
+      return savedTheme;
+    }
+
+    return "light"
+  });
 
   const [isLoaded, setIsLoaded] = useState(false);
 
