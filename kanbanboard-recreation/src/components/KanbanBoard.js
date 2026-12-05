@@ -10,11 +10,7 @@ import {
   useSensors
 } from "@dnd-kit/core";
 
-import {
-  SortableContext,
-  horizontalListSortingStrategy,
-  arrayMove
-} from "@dnd-kit/sortable";
+import { SortableContext, arrayMove } from "@dnd-kit/sortable";
 
 function KanbanBoard()
 {
@@ -155,6 +151,64 @@ function KanbanBoard()
       });
     });
   }
+
+  const onDragEnd = (event) => {
+    const { active, over } = event;
+
+    setActiveTask(null);
+
+    if (!over || active.id === over.id)
+    {
+      return;
+    }
+
+    const activeType = active.data.current?.type;
+    const overType = over.data.current?.type;
+
+    if (activeType !== "Task" || overType !== "Task")
+    {
+      return;
+    }
+
+    setColumns((prevColumns) => {
+      const columnIndex = prevColumns.findIndex((column) => column.tasks.some((task) => task.id === active.id));
+
+      if (columnIndex === -1)
+      {
+        return prevColumns;
+      }
+
+      const column = prevColumns[columnIndex];
+
+      const activeIndex = column.tasks.findIndex((task) => task.id === active.id);
+
+      const overIndex = column.tasks.findIndex((task) => task.id === over.id);
+
+      // 두 Task가 같은 Column에 없으면 정렬하지 않음
+      if (overIndex === -1)
+      {
+        return prevColumns;
+      }
+
+      const newTasks = arrayMove(
+        column.tasks,
+        activeIndex,
+        overIndex
+      );
+
+      return prevColumns.map((item, index) => {
+        if (index === columnIndex)
+        {
+          return {
+            ...item,
+            tasks: newTasks
+          };
+        }
+
+        return item;
+      });
+    });
+  };
 
   // 현재 상세 정보를 확인하고 있는 Task
   // null이면 Modal이 표시되지 않음
@@ -372,6 +426,7 @@ function KanbanBoard()
       sensors={sensors}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
+      onDragEnd={onDragEnd}
     >
       <div className="kanban-container">
 
