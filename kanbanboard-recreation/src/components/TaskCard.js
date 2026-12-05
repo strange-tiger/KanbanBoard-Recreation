@@ -19,7 +19,11 @@ function TaskCard({ task, onDelete, onRename, onOpen })
     transition,
     isDragging
   } = useSortable({
-    id: task.id
+    id: task.id,
+    data: {
+      type: "Task",
+      task
+    }
   });
 
   const style = {

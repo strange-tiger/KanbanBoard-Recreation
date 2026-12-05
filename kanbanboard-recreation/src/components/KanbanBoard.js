@@ -57,20 +57,35 @@ function KanbanBoard()
 
   const [activeTask, setActiveTask] = useState(null);
 
-  const handleDragStart = (event) => {
-    const activeId= event.active.id;
+  const onDragStart = (event) => {
+    const activeData = event.active.data.current;
 
-    for (const column of columns)
+    if (activeData && activeData.type === "Task")
     {
-      const task = column.tasks.find(
-        (task) => task.id === activeId
-      );
+      setActiveTask(activeData.task);
+    }
+  }
 
-      if (task)
-      {
-        setActiveTask(task);
-        return;
-      }
+  const onDragOver = (event) => {
+    const { active, over } = event;
+
+    if (!over || active.id === over.id)
+    {
+      return;
+    }
+
+
+    const activeType = active.data.current?.type;
+    const overType = over.data.current?.type;
+
+    if (activeType !== "Task")
+    {
+      return;
+    }
+
+    if (overType !== "Task" && overType !== "Column")
+    {
+      return;
     }
   }
 

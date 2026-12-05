@@ -2,6 +2,7 @@ import { useState } from "react";
 import TaskCard from "./TaskCard";
 import { SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useDroppable } from "@dnd-kit/core";
 
 function BoardColumn({
     id,
@@ -24,16 +25,16 @@ function BoardColumn({
   // 새로운 Task 제목 입력값
   const [taskTitle, setTaskTitle] = useState("");
 
-  // const {
-  //   attributes,
-  //   listeners,
-  //   setNodeRef,
-  //   transform,
-  //   transition,
-  //   isDragging
-  // } = useSortable({
-  //   id: column.id
-  // });
+  const { setNodeRef } = useDroppable({
+    id: id,
+    data: {
+      type: "Column",
+      column: {
+        id,
+        title
+      }
+    }
+  });
 
   // --- Column 이름 변경 ---
 
@@ -79,7 +80,10 @@ function BoardColumn({
 
   // --- 화면 렌더링 ---
   return (
-    <div className="board-column">
+    <div
+      ref={setNodeRef}
+      className="board-column"
+    >
       {/* Column 제목 및 관리 버튼 */}
       <div className="column-header">
         {isEditing ? (
