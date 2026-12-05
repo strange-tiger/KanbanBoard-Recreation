@@ -87,6 +87,73 @@ function KanbanBoard()
     {
       return;
     }
+
+    setColumns((prevColumns) => {
+      const sourceIndex = prevColumns.findIndex((column) => column.tasks.some((task) => task.id === active.id));
+
+      const targetIndex =
+        overType === "Column"
+          ? prevColumns.findIndex((column) => column.id === over.id)
+          : prevColumns.findIndex((column) => column.tasks.some((task) => task.id === over.id));
+
+      if (sourceIndex === -1 || targetIndex === -1)
+      {
+        return prevColumns;
+      }
+
+      if (sourceIndex === targetIndex)
+      {
+        return prevColumns;
+      }
+
+      const sourceColumn = prevColumns[sourceIndex];
+      const targetColumn = prevColumns[targetIndex];
+
+      const activeTask = sourceColumn.tasks.find
+      (
+        (task) => task.id === active.id
+      );
+
+      if (!activeTask)
+      {
+        return prevColumns;
+      }
+
+      const newSourceTasks = sourceColumn.tasks.filter((task) => task.id !== active.id);
+
+      const newTargetTasks = targetColumn.tasks.slice();
+
+      if (overType === "Task")
+      {
+        const overIndex = newTargetTasks.findIndex((task) => task.id === over.id);
+
+        newTargetTasks.splice(overIndex, 0, activeTask);
+      }
+      else
+      {
+        newTargetTasks.push(activeTask);
+      }
+
+      return prevColumns.map((column, index) => {
+        if (index === sourceIndex)
+        {
+          return {
+            ...column,
+            tasks: newSourceTasks
+          };
+        }
+
+        if (index === targetIndex)
+        {
+          return {
+            ...column,
+            tasks: newTargetTasks
+          };
+        }
+
+        return column;
+      });
+    });
   }
 
   // 현재 상세 정보를 확인하고 있는 Task
@@ -301,71 +368,77 @@ function KanbanBoard()
 
   // --- 화면 렌더링 ---
   return (
-    <div className="kanban-container">
+    <DndContext
+      sensors={sensors}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+    >
+      <div className="kanban-container">
 
-      {/* 전체 Column 목록 표시 */}
-      <div className="kanban-board">
-        {columns.map((column) => (
-          <BoardColumn
-            key={column.id}
-            id={column.id}
-            title={column.title}
-            tasks={column.tasks}
+        {/* 전체 Column 목록 표시 */}
+        <div className="kanban-board">
+          {columns.map((column) => (
+            <BoardColumn
+              key={column.id}
+              id={column.id}
+              title={column.title}
+              tasks={column.tasks}
 
-            // Column 관련 기능 전달
-            onRenameColumn={(newTitle) => renameColumn(column.id, newTitle)}
-            onDeleteColumn={() => deleteColumn(column.id)}
+              // Column 관련 기능 전달
+              onRenameColumn={(newTitle) => renameColumn(column.id, newTitle)}
+              onDeleteColumn={() => deleteColumn(column.id)}
 
-            // Task 관련 기능 전달
-            onAddTask={addTask}
-            onDeleteTask={deleteTask}
-            onRenameTask={renameTask}
+              // Task 관련 기능 전달
+              onAddTask={addTask}
+              onDeleteTask={deleteTask}
+              onRenameTask={renameTask}
 
-            // TaskDetail Modal 열기 기능 전달
-            onOpenTaskDetail={openTaskDetail}
+              // TaskDetail Modal 열기 기능 전달
+              onOpenTaskDetail={openTaskDetail}
+            />
+          ))}
+        </div>
+
+        {/* 선택된 Task가 있을 때만 Modal 표시 */}
+        {selectedTask !== null && (
+          <TaskDetail
+            task={selectedTask}
+
+            // Modal 닫기
+            onClose={() => setSelectedTask(null)}
+
+            // 수정된 Task 데이터를 Board에 저장
+            onSave={(updatedTask) => {
+              updateTask
+              (
+                selectedTask.columnId,
+                selectedTask.id,
+                updatedTask
+              );
+
+              // 저장 후 Modal 닫기
+              setSelectedTask(null);
+            }}
           />
-        ))}
+        )}
+
+        {/* 새로운 Column 추가 입력 영역 */}
+        <form className="add-column-form" onSubmit={addColumn}>
+          <input
+            type = "text"
+            placeholder = "New column name"
+            value = {newColumnTitle}
+            onChange = {(event) =>
+              setNewColumnTitle(event.target.value)
+            }
+          />
+
+          <button type="submit">
+            + Add Column
+          </button>
+        </form>
       </div>
-
-      {/* 선택된 Task가 있을 때만 Modal 표시 */}
-      {selectedTask !== null && (
-        <TaskDetail
-          task={selectedTask}
-
-          // Modal 닫기
-          onClose={() => setSelectedTask(null)}
-
-          // 수정된 Task 데이터를 Board에 저장
-          onSave={(updatedTask) => {
-            updateTask
-            (
-              selectedTask.columnId,
-              selectedTask.id,
-              updatedTask
-            );
-
-            // 저장 후 Modal 닫기
-            setSelectedTask(null);
-          }}
-        />
-      )}
-
-      {/* 새로운 Column 추가 입력 영역 */}
-      <form className="add-column-form" onSubmit={addColumn}>
-        <input
-          type = "text"
-          placeholder = "New column name"
-          value = {newColumnTitle}
-          onChange = {(event) =>
-            setNewColumnTitle(event.target.value)
-          }
-        />
-
-        <button type="submit">
-          + Add Column
-        </button>
-      </form>
-    </div>
+    </DndContext>
   );
 }
 
