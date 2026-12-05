@@ -1,5 +1,7 @@
 import { useState } from "react";
 import TaskCard from "./TaskCard";
+import { SortableContext, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 function BoardColumn({
     id,
@@ -21,6 +23,17 @@ function BoardColumn({
 
   // 새로운 Task 제목 입력값
   const [taskTitle, setTaskTitle] = useState("");
+
+  // const {
+  //   attributes,
+  //   listeners,
+  //   setNodeRef,
+  //   transform,
+  //   transition,
+  //   isDragging
+  // } = useSortable({
+  //   id: column.id
+  // });
 
   // --- Column 이름 변경 ---
 
@@ -67,7 +80,6 @@ function BoardColumn({
   // --- 화면 렌더링 ---
   return (
     <div className="board-column">
-
       {/* Column 제목 및 관리 버튼 */}
       <div className="column-header">
         {isEditing ? (
@@ -111,19 +123,23 @@ function BoardColumn({
 
       {/* 현재 Column의 Task 목록 */}
       <div className="task-list">
-        {tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
+        <SortableContext
+          items={tasks.map((task) => task.id)}
+        >
+          {tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
 
-            // Task 삭제 및 제목 변경 요청 전달
-            onDelete={() => onDeleteTask(id, task.id)}
-            onRename={(newTitle) => onRenameTask(id, task.id, newTitle)}
+              // Task 삭제 및 제목 변경 요청 전달
+              onDelete={() => onDeleteTask(id, task.id)}
+              onRename={(newTitle) => onRenameTask(id, task.id, newTitle)}
 
-            // Task 클릭 시 상세 정보 Modal 열기
-            onOpen={() => onOpenTaskDetail(task, id)}
-          />
-        ))}
+              // Task 클릭 시 상세 정보 Modal 열기
+              onOpen={() => onOpenTaskDetail(task, id)}
+            />
+          ))}
+        </SortableContext>
       </div>
 
       {/* 새로운 Task 추가 입력 영역 */}

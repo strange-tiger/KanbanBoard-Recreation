@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 function TaskCard({ task, onDelete, onRename, onOpen })
 {
@@ -7,6 +9,24 @@ function TaskCard({ task, onDelete, onRename, onOpen })
 
   // 현재 수정 중인 Task 제목
   const [editedTitle, setEditedTitle] = useState(task.title);
+
+  const
+  {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({
+    id: task.id
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.2 : 1
+  };
 
   // --- Task 제목 변경 ---
 
@@ -38,7 +58,14 @@ function TaskCard({ task, onDelete, onRename, onOpen })
   // --- 화면 렌더링 ---
   return (
     // Task 카드 클릭 시 상세 정보 Modal 열기
-    <div className="task-card" onClick = {onOpen}>
+    <div
+      ref={setNodeRef}
+      className="task-card"
+      onClick={onOpen}
+      style={style}
+      {...attributes}
+      {...listeners}
+    >
 
       {isEditing ? (
         // 제목 수정 모드

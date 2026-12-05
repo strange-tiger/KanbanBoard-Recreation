@@ -2,6 +2,20 @@ import { useState, useEffect } from 'react';
 import BoardColumn from "./BoardColumn";
 import TaskDetail from './TaskDetail';
 
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors
+} from "@dnd-kit/core";
+
+import {
+  SortableContext,
+  horizontalListSortingStrategy,
+  arrayMove
+} from "@dnd-kit/sortable";
+
 function KanbanBoard()
 {
   // --- Board 데이터 관리 ---
@@ -32,6 +46,33 @@ function KanbanBoard()
       tasks: []
     }
   ]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8
+      }
+    })
+  );
+
+  const [activeTask, setActiveTask] = useState(null);
+
+  const handleDragStart = (event) => {
+    const activeId= event.active.id;
+
+    for (const column of columns)
+    {
+      const task = column.tasks.find(
+        (task) => task.id === activeId
+      );
+
+      if (task)
+      {
+        setActiveTask(task);
+        return;
+      }
+    }
+  }
 
   // 현재 상세 정보를 확인하고 있는 Task
   // null이면 Modal이 표시되지 않음
