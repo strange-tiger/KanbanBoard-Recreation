@@ -165,49 +165,60 @@ function KanbanBoard()
     const activeType = active.data.current?.type;
     const overType = over.data.current?.type;
 
-    if (activeType !== "Task" || overType !== "Task")
+    if (activeType === "Column" && overType === "Column")
     {
+      setColumns((prevColumns) => {
+        const activeIndex = prevColumns.findIndex((column) => column.id === active.id);
+
+        const overIndex = prevColumns.findIndex((column) => column.id === over.id);
+
+        if (activeIndex === -1 || overIndex === -1)
+        {
+          return prevColumns;
+        }
+
+        return arrayMove(prevColumns, activeIndex, overIndex);
+      });
+
       return;
     }
 
-    setColumns((prevColumns) => {
-      const columnIndex = prevColumns.findIndex((column) => column.tasks.some((task) => task.id === active.id));
+    if (activeType === "Task" && overType === "Task")
+    {
+      setColumns((prevColumns) => {
+        const columnIndex = prevColumns.findIndex((column) => column.tasks.some((task) => task.id === active.id));
 
-      if (columnIndex === -1)
-      {
-        return prevColumns;
-      }
-
-      const column = prevColumns[columnIndex];
-
-      const activeIndex = column.tasks.findIndex((task) => task.id === active.id);
-
-      const overIndex = column.tasks.findIndex((task) => task.id === over.id);
-
-      // 두 Task가 같은 Column에 없으면 정렬하지 않음
-      if (overIndex === -1)
-      {
-        return prevColumns;
-      }
-
-      const newTasks = arrayMove(
-        column.tasks,
-        activeIndex,
-        overIndex
-      );
-
-      return prevColumns.map((item, index) => {
-        if (index === columnIndex)
+        if (columnIndex === -1)
         {
-          return {
-            ...item,
-            tasks: newTasks
-          };
+          return prevColumns;
         }
 
-        return item;
+        const column = prevColumns[columnIndex];
+
+        const activeIndex = column.tasks.findIndex((task) => task.id === active.id);
+
+        const overIndex = column.tasks.findIndex((task) => task.id === over.id);
+
+        if (overIndex === -1)
+        {
+          return prevColumns;
+        }
+
+        const newTasks = arrayMove(column.tasks, activeIndex, overIndex);
+
+        return prevColumns.map((item, index) => {
+          if (index === columnIndex)
+          {
+            return {
+              ...item,
+              tasks: newTasks
+            };
+          }
+
+          return item;
+        });
       });
-    });
+    }
   };
 
   // 현재 상세 정보를 확인하고 있는 Task

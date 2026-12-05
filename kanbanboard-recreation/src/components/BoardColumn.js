@@ -25,7 +25,14 @@ function BoardColumn({
   // 새로운 Task 제목 입력값
   const [taskTitle, setTaskTitle] = useState("");
 
-  const { setNodeRef } = useDroppable({
+  const {
+    setNodeRef,
+    attributes,
+    listeners,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({
     id: id,
     data: {
       type: "Column",
@@ -35,6 +42,12 @@ function BoardColumn({
       }
     }
   });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
 
   // --- Column 이름 변경 ---
 
@@ -83,6 +96,7 @@ function BoardColumn({
     <div
       ref={setNodeRef}
       className="board-column"
+      style={style}
     >
       {/* Column 제목 및 관리 버튼 */}
       <div className="column-header">
@@ -101,15 +115,26 @@ function BoardColumn({
           </form>
         ) : (
           // 일반 모드: 제목 클릭 시 수정 모드로 전환
-          <h2
-            onClick={() => {
-              setEditedTitle(title);
-              setIsEditing(true);
-            }}
-            title="Click to rename"
-          >
-            {title}
-          </h2>
+          <div>
+            <div
+              className="column-drag-handle"
+              {...attributes}
+              {...listeners}
+              title="Drag to move column"
+            >
+              ☰
+            </div>
+
+            <h2
+              onClick={() => {
+                setEditedTitle(title);
+                setIsEditing(true);
+              }}
+              title="Click to rename"
+            >
+              {title}
+            </h2>
+          </div>
         )}
 
         {/* 현재 Column에 포함된 Task 개수 */}
