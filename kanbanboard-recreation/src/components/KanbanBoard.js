@@ -443,26 +443,30 @@ function KanbanBoard()
 
         {/* 전체 Column 목록 표시 */}
         <div className="kanban-board">
-          {columns.map((column) => (
-            <BoardColumn
-              key={column.id}
-              id={column.id}
-              title={column.title}
-              tasks={column.tasks}
+          <SortableContext
+            items={columns.map((column) => column.id)}
+          >
+            {columns.map((column) => (
+              <BoardColumn
+                key={column.id}
+                id={column.id}
+                title={column.title}
+                tasks={column.tasks}
 
-              // Column 관련 기능 전달
-              onRenameColumn={(newTitle) => renameColumn(column.id, newTitle)}
-              onDeleteColumn={() => deleteColumn(column.id)}
+                // Column 관련 기능 전달
+                onRenameColumn={(newTitle) => renameColumn(column.id, newTitle)}
+                onDeleteColumn={() => deleteColumn(column.id)}
 
-              // Task 관련 기능 전달
-              onAddTask={addTask}
-              onDeleteTask={deleteTask}
-              onRenameTask={renameTask}
+                // Task 관련 기능 전달
+                onAddTask={addTask}
+                onDeleteTask={deleteTask}
+                onRenameTask={renameTask}
 
-              // TaskDetail Modal 열기 기능 전달
-              onOpenTaskDetail={openTaskDetail}
-            />
-          ))}
+                // TaskDetail Modal 열기 기능 전달
+                onOpenTaskDetail={openTaskDetail}
+              />
+            ))}
+          </SortableContext>
         </div>
 
         {/* 선택된 Task가 있을 때만 Modal 표시 */}
