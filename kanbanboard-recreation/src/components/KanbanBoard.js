@@ -422,7 +422,10 @@ function KanbanBoard()
               // 대상 Task만 수정된 데이터로 교체
               tasks: column.tasks.map((task) =>
                 task.id === taskId
-                  ? updatedTask
+                  ? {
+                      ...task,
+                      ...updatedTask
+                    }
                   : task
               )
             }
